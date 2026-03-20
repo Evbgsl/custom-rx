@@ -2,8 +2,12 @@ package evbgsl.customrx.core;
 
 import evbgsl.customrx.internal.SafeEmitter;
 
+import evbgsl.customrx.schedulers.Scheduler;
+
 import evbgsl.customrx.operators.MapObservable;
 import evbgsl.customrx.operators.FilterObservable;
+import evbgsl.customrx.operators.SubscribeOnObservable;
+import evbgsl.customrx.operators.ObserveOnObservable;
 
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -45,5 +49,15 @@ public class Observable<T> {
 
     public Observable<T> filter(Predicate<T> predicate) {
         return new FilterObservable<>(this, predicate);
+    }
+
+    // Переносит выполнение источника и подписки в указанный Scheduler
+    public Observable<T> subscribeOn(Scheduler scheduler) {
+        return new SubscribeOnObservable<>(this, scheduler);
+    }
+
+    // Переносит обработку элементов, ошибок и завершения в указанный Scheduler
+    public Observable<T> observeOn(Scheduler scheduler) {
+        return new ObserveOnObservable<>(this, scheduler);
     }
 }
