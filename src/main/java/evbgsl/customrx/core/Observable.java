@@ -2,6 +2,12 @@ package evbgsl.customrx.core;
 
 import evbgsl.customrx.internal.SafeEmitter;
 
+import evbgsl.customrx.operators.MapObservable;
+import evbgsl.customrx.operators.FilterObservable;
+
+import java.util.function.Function;
+import java.util.function.Predicate;
+
 import java.util.Objects;
 
 // Основной класс реактивного потока, управляющий подпиской и запуском источника данных
@@ -9,7 +15,7 @@ public class Observable<T> {
 
     private final ObservableOnSubscribe<T> source;
 
-    private Observable(ObservableOnSubscribe<T> source) {
+    protected Observable(ObservableOnSubscribe<T> source) {
         this.source = source;
     }
 
@@ -30,5 +36,14 @@ public class Observable<T> {
         } catch (Throwable t) {
             emitter.onError(t);
         }
+    }
+
+    // Операторы map и filter создают новые Observable, оборачивая исходный поток и преобразуя события
+    public <R> Observable<R> map(Function<T, R> mapper) {
+        return new MapObservable<>(this, mapper);
+    }
+
+    public Observable<T> filter(Predicate<T> predicate) {
+        return new FilterObservable<>(this, predicate);
     }
 }
