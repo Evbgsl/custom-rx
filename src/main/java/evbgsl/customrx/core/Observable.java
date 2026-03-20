@@ -8,6 +8,7 @@ import evbgsl.customrx.operators.MapObservable;
 import evbgsl.customrx.operators.FilterObservable;
 import evbgsl.customrx.operators.SubscribeOnObservable;
 import evbgsl.customrx.operators.ObserveOnObservable;
+import evbgsl.customrx.operators.FlatMapObservable;
 
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -29,8 +30,7 @@ public class Observable<T> {
         return new Observable<>(source);
     }
 
-    // Подписывает Observer и запускает процесс передачи событий
-    public void subscribe(Observer<T> observer) {
+    public Disposable subscribe(Observer<T> observer) {
         Objects.requireNonNull(observer, "observer must not be null");
 
         SafeEmitter<T> emitter = new SafeEmitter<>(observer);
@@ -40,6 +40,8 @@ public class Observable<T> {
         } catch (Throwable t) {
             emitter.onError(t);
         }
+
+        return emitter;
     }
 
     // Операторы map и filter создают новые Observable, оборачивая исходный поток и преобразуя события
@@ -59,5 +61,10 @@ public class Observable<T> {
     // Переносит обработку элементов, ошибок и завершения в указанный Scheduler
     public Observable<T> observeOn(Scheduler scheduler) {
         return new ObserveOnObservable<>(this, scheduler);
+    }
+
+    // Преобразует элементы потока во внутренние Observable и объединяет их события в один поток
+    public <R> Observable<R> flatMap(Function<T, Observable<R>> mapper) {
+        return new FlatMapObservable<>(this, mapper);
     }
 }

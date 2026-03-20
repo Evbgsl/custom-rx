@@ -1,13 +1,15 @@
 package evbgsl.customrx.internal;
 
+import evbgsl.customrx.core.Disposable;
 import evbgsl.customrx.core.Emitter;
 import evbgsl.customrx.core.Observer;
 
-// Реализация Emitter с контролем жизненного цикла и безопасной передачей событий
-public class SafeEmitter<T> implements Emitter<T> {
+// Реализация Emitter с контролем жизненного цикла, ошибок и отмены подписки
+public class SafeEmitter<T> implements Emitter<T>, Disposable {
 
     private final Observer<T> observer;
-    private boolean terminated;
+    private volatile boolean terminated;
+    private volatile boolean disposed;
 
     public SafeEmitter(Observer<T> observer) {
         this.observer = observer;
@@ -15,7 +17,7 @@ public class SafeEmitter<T> implements Emitter<T> {
 
     @Override
     public void onNext(T item) {
-        if (terminated) {
+        if (terminated || disposed) {
             return;
         }
 
@@ -26,10 +28,9 @@ public class SafeEmitter<T> implements Emitter<T> {
         }
     }
 
-    // Завершает поток с ошибкой и уведомляет Observer
     @Override
     public void onError(Throwable t) {
-        if (terminated) {
+        if (terminated || disposed) {
             return;
         }
 
@@ -37,14 +38,23 @@ public class SafeEmitter<T> implements Emitter<T> {
         observer.onError(t);
     }
 
-    // Завершает поток и уведомляет Observer об окончании
     @Override
     public void onComplete() {
-        if (terminated) {
+        if (terminated || disposed) {
             return;
         }
 
         terminated = true;
         observer.onComplete();
+    }
+
+    @Override
+    public void dispose() {
+        disposed = true;
+    }
+
+    @Override
+    public boolean isDisposed() {
+        return disposed;
     }
 }
